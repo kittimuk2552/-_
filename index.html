@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ตลาดของเหลือใช้ชุมชน - Photharam Community Surplus Marketplace</title>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Leaflet Map CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+  <!-- Leaflet Map JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- Test Persona Switcher Banner -->
+  <div style="background: linear-gradient(90deg, #E65100 0%, #FF9800 100%); color: white; padding: 6px 12px; font-size: 11px; text-align: center; font-weight: bold; position: relative; z-index: 1001; display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;">
+    <span><i class="fa-solid fa-flask"></i> สลับบัญชีทดสอบสิทธิ์ต่างๆ:</span>
+    <button onclick="changeUserRole('citizen')" style="background: rgba(255,255,255,0.2); color: white; border: 1px solid white; padding: 2px 8px; border-radius: 4px; font-size: 10px;">ประชาชน (คุณวันดี)</button>
+    <button onclick="changeUserRole('restaurant')" style="background: rgba(255,255,255,0.2); color: white; border: 1px solid white; padding: 2px 8px; border-radius: 4px; font-size: 10px;">ร้านอาหาร (ป้าดี)</button>
+    <button onclick="changeUserRole('farmer')" style="background: rgba(255,255,255,0.2); color: white; border: 1px solid white; padding: 2px 8px; border-radius: 4px; font-size: 10px;">เกษตรกร (คุณสมชาย)</button>
+    <button onclick="changeUserRole('merchant')" style="background: rgba(255,255,255,0.2); color: white; border: 1px solid white; padding: 2px 8px; border-radius: 4px; font-size: 10px;">ร้านค้า (เสี่ยเจริญ)</button>
+    <button onclick="changeUserRole('admin')" style="background: white; color: #E65100; font-weight:bold; padding: 2px 8px; border-radius: 4px; font-size: 10px;">แอดมิน (คุณสมศักดิ์)</button>
+  </div>
+
+  <div id="app-container">
+    
+    <!-- Top Header -->
+    <header>
+      <div class="logo" onclick="navigateTo('landing')">
+        <i class="fa-solid fa-leaf"></i>
+        <span>ตลาดของเหลือใช้ชุมชน</span>
+      </div>
+      
+      <!-- Desktop Navigation Links -->
+      <nav class="desktop-nav">
+        <a href="#" class="active" data-view="landing" onclick="navigateTo('landing')">หน้าแรก</a>
+        <a href="#" data-view="marketplace" onclick="navigateTo('marketplace')">ตลาดแบ่งปัน</a>
+        <a href="#" data-view="nearby-map" onclick="navigateTo('nearby-map')">ของใกล้บ้าน</a>
+        <a href="#" class="admin-only-nav" data-view="admin" onclick="navigateTo('admin')" style="display:none; color:var(--accent-dark);"><i class="fa-solid fa-chart-pie"></i> แผงแอดมิน</a>
+      </nav>
+
+      <div class="nav-actions">
+        <!-- Theme Toggle -->
+        <button class="nav-btn" id="theme-toggle-btn" title="เปลี่ยนโหมดธีม">
+          <i class="fa-regular fa-moon"></i>
+        </button>
+        
+        <!-- Notifications Link -->
+        <button class="nav-btn" onclick="navigateTo('notifications')" title="การแจ้งเตือน">
+          <i class="fa-regular fa-bell"></i>
+          <span class="badge-count" id="notif-badge" style="display:none;">0</span>
+        </button>
+
+        <!-- Chat Link -->
+        <button class="nav-btn" onclick="navigateTo('chat')" title="กล่องข้อความ">
+          <i class="fa-regular fa-comment-dots"></i>
+        </button>
+
+        <!-- User Widget -->
+        <div id="user-profile-widget">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </header>
+
+    <!-- Mobile Bottom Navigation Bar -->
+    <div class="mobile-nav-bar">
+      <a href="#" class="mobile-nav-item active" data-view="landing" onclick="navigateTo('landing')">
+        <i class="fa-solid fa-house"></i>
+        <span>หน้าแรก</span>
+      </a>
+      <a href="#" class="mobile-nav-item" data-view="marketplace" onclick="navigateTo('marketplace')">
+        <i class="fa-solid fa-store"></i>
+        <span>ตลาด</span>
+      </a>
+      <a href="#" class="mobile-nav-item" data-view="nearby-map" onclick="navigateTo('nearby-map')">
+        <i class="fa-solid fa-map-location-dot"></i>
+        <span>แผนที่</span>
+      </a>
+      <a href="#" class="mobile-nav-item" data-view="chat" onclick="navigateTo('chat')">
+        <i class="fa-solid fa-comments"></i>
+        <span>แชท</span>
+      </a>
+      <a href="#" class="mobile-nav-item" data-view="profile" onclick="navigateTo('profile')">
+        <i class="fa-solid fa-user"></i>
+        <span>โปรไฟล์</span>
+      </a>
+    </div>
+
+    <!-- MAIN BODY SECTION -->
+    <main>
+      
+      <!-- 1. LANDING PAGE SECTION -->
+      <section id="landing-section" class="view-section active">
+        <!-- Hero section -->
+        <div class="hero-container">
+          <div class="hero-text">
+            <h1>เปลี่ยนของเหลือใช้ในบ้านคุณ<br>ให้เป็น<span>คุณค่าของชุมชน</span></h1>
+            <p>แพลตฟอร์มกลางรวบรวมของไม่ใช้แล้วจากร้านอาหาร ฟาร์ม เกษตรกร ร้านค้า และประชาชนในอำเภอ เพื่อลดปริมาณขยะ สร้างรายได้เสริม และแบ่งปันสินค้าให้แก่เพื่อนบ้านในราคามิตรภาพ</p>
+            <div style="display:flex; gap:12px;">
+              <button class="btn btn-primary" onclick="navigateTo('marketplace')">สำรวจตลาดแบ่งปัน</button>
+              <button class="btn btn-accent" onclick="navigateTo('add-product')"><i class="fa-solid fa-plus"></i> ลงประกาศของเหลือใช้</button>
+            </div>
+          </div>
+          <div class="hero-image">
+            <img src="https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?w=600&auto=format&fit=crop&q=60" alt="Recycle and share">
+            <div class="hero-eco-badge">
+              <i class="fa-solid fa-earth-asia" style="color: #2E7D32"></i>
+              <span>โพธารามรักษ์โลก ♻️</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Metric counter bar -->
+        <div class="stats-bar">
+          <div class="stat-item">
+            <div class="stat-num" id="landing-stat-members">0</div>
+            <div class="stat-label">สมาชิกชุมชน</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-num" id="landing-stat-listings">0</div>
+            <div class="stat-label">สินค้าแบ่งปัน</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-num" id="landing-stat-sales">0</div>
+            <div class="stat-label">รายการขายต่อ</div>
+          </div>
+          <div class="stat-item" style="border-color: var(--primary-light)">
+            <div class="stat-num" id="landing-stat-giveaway" style="color: #0288D1">0</div>
+            <div class="stat-label">แจกฟรีช่วยกัน</div>
+          </div>
+        </div>
+
+        <!-- Visual category selection cards -->
+        <div class="section-header">
+          <h2 class="section-title">ค้นหาตามหมวดหมู่ร้านค้า</h2>
+        </div>
+        <div class="category-strip">
+          <div class="cat-card-large" onclick="selectCategoryLanding('หมวดร้านอาหาร')">
+            <div class="cat-icon-wrapper"><i class="fa-solid fa-utensils"></i></div>
+            <div>
+              <h3>หมวดร้านอาหาร</h3>
+              <p>เตาหมูกระทะ, จานชาม, โต๊ะเก้าอี้, ตู้แช่</p>
+            </div>
+          </div>
+          <div class="cat-card-large" onclick="selectCategoryLanding('หมวดเกษตร')">
+            <div class="cat-icon-wrapper"><i class="fa-solid fa-seedling"></i></div>
+            <div>
+              <h3>หมวดเกษตรกรรม</h3>
+              <p>กระถาง, ปุ๋ยคอกเหลือใช้, เมล็ดพันธุ์, เครื่องมือสวน</p>
+            </div>
+          </div>
+          <div class="cat-card-large" onclick="selectCategoryLanding('หมวดทั่วไป')">
+            <div class="cat-icon-wrapper"><i class="fa-solid fa-house-user"></i></div>
+            <div>
+              <h3>หมวดของทั่วไป</h3>
+              <p>เสื้อผ้า, หนังสือ, โซฟาไม้, เครื่องใช้ไฟฟ้าเก่า</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Featured / Top view items -->
+        <div class="section-header">
+          <h2 class="section-title">ของที่เพื่อนบ้านสนใจมากที่สุด</h2>
+          <button class="btn btn-outline btn-sm" onclick="navigateTo('marketplace')">ดูทั้งหมด</button>
+        </div>
+        <div class="product-grid" id="recommended-grid">
+          <!-- Load dynamically by JS -->
+        </div>
+      </section>
+
+      <!-- 2. MARKETPLACE SECTION -->
+      <section id="marketplace-section" class="view-section">
+        <div class="section-header">
+          <h2 class="section-title">ตลาดแบ่งปันของชุมชน</h2>
+          <button class="btn btn-primary btn-sm" onclick="navigateTo('add-product')"><i class="fa-solid fa-plus"></i> ลงประกาศประกาศ</button>
+        </div>
+
+        <!-- Advanced Search and Filters Row -->
+        <div class="search-filter-container">
+          <div class="search-box-row">
+            <input type="text" class="form-control" id="market-search-input" placeholder="ค้นหาโดยพิมพ์ชื่อสินค้า หรือคีย์เวิร์ดรายละเอียด...">
+            <button class="btn btn-primary" id="market-search-btn"><i class="fa-solid fa-magnifying-glass"></i> ค้นหา</button>
+          </div>
+          
+          <div class="filter-grid">
+            <div>
+              <select class="form-control" id="market-filter-cat">
+                <option value="">ทุกหมวดหลัก</option>
+                <option value="หมวดร้านอาหาร">หมวดร้านอาหาร</option>
+                <option value="หมวดเกษตร">หมวดเกษตรกรรม</option>
+                <option value="หมวดทั่วไป">หมวดทั่วไป</option>
+              </select>
+            </div>
+            <div>
+              <select class="form-control" id="market-filter-type">
+                <option value="">ทุกประเภทบริการ</option>
+                <option value="sale">ขายราคาประหยัด</option>
+                <option value="giveaway">แจกฟรีแบ่งปัน</option>
+                <option value="swap">แลกเปลี่ยนสิ่งของ</option>
+              </select>
+            </div>
+            <div style="grid-column: span 2; display: flex; align-items: center; justify-content: flex-end; color: var(--text-secondary); font-size: 13px;">
+              <span>เรียงลำดับโดย: <strong style="color:var(--primary-color)">ระยะทางใกล้คุณที่สุด</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Catalog listings -->
+        <div class="product-grid" id="marketplace-grid">
+          <!-- Load dynamically by JS -->
+        </div>
+      </section>
+
+      <!-- 3. PRODUCT DETAIL SECTION -->
+      <section id="detail-section" class="view-section">
+        <div style="margin-bottom:1.5rem;">
+          <button class="btn btn-secondary btn-sm" onclick="navigateTo('marketplace')"><i class="fa-solid fa-arrow-left"></i> ย้อนกลับไปหน้าตลาด</button>
+        </div>
+        
+        <div class="detail-container">
+          <!-- Gallery -->
+          <div class="gallery-container">
+            <div class="main-image-view">
+              <img id="detail-main-img" src="" alt="Main Image">
+            </div>
+            <div class="thumbnail-row" id="detail-thumb-row">
+              <!-- Load dynamically -->
+            </div>
+          </div>
+
+          <!-- Product Details -->
+          <div class="product-meta-info">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <span id="detail-type-badge"></span>
+              <button class="btn btn-outline btn-sm" id="detail-fav-btn" style="color:#E91E63; border-color:#E91E63;">
+                <i class="fa-regular fa-heart"></i> บันทึก
+              </button>
+            </div>
+            
+            <h1 class="product-detail-title" id="detail-title">ชื่อสิ่งของ</h1>
+            
+            <div class="product-detail-meta">
+              <span><i class="fa-solid fa-cubes text-green" style="color:var(--primary-color)"></i> จำนวนเหลือ: <strong id="detail-quantity">1</strong> ชิ้น</span>
+              <span><i class="fa-solid fa-eye"></i> ยอดเข้าชมคัดกรองแล้ว</span>
+            </div>
+
+            <!-- Price container -->
+            <div id="detail-price-box">
+              <!-- Render price / swap rules -->
+            </div>
+
+            <!-- AI Impact Card -->
+            <div class="detail-eco-impact-box" id="detail-eco-impact">
+              <div style="font-size:12px; font-weight:bold; color:var(--primary-color); display:flex; align-items:center; gap:6px;">
+                <i class="fa-solid fa-earth-americas animate-pulse"></i>
+                <span>ดัชนีชี้วัดสิ่งแวดล้อมที่ช่วยลดขยะชุมชน</span>
+              </div>
+              <div class="eco-stats-row">
+                <div class="eco-stat-col">
+                  <div class="eco-stat-val" id="detail-waste-val">0 กก.</div>
+                  <div class="eco-stat-lbl">ปริมาณขยะขยับลด</div>
+                </div>
+                <div class="eco-stat-col">
+                  <div class="eco-stat-val" id="detail-carbon-val" style="color:#2E7D32">0 กก.</div>
+                  <div class="eco-stat-lbl">ลดการปล่อย Carbon (CO2e)</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Details descriptive text -->
+            <div style="margin-bottom:2rem;">
+              <h4 style="font-weight:700; margin-bottom:8px; border-bottom:1px solid var(--border-color); padding-bottom:4px;">รายละเอียดสินค้า:</h4>
+              <p id="detail-desc" style="color:var(--text-secondary); font-size:14px; white-space:pre-line;">รายละเอียด...</p>
+            </div>
+
+            <!-- Owner details card -->
+            <div class="owner-profile-card">
+              <img id="owner-avatar" src="" alt="Avatar" class="owner-avatar">
+              <div class="owner-details">
+                <p style="font-size:11px; text-transform:uppercase; color:var(--text-secondary)">ผู้ประกาศแบ่งปัน</p>
+                <h4 id="owner-name">ชื่อผู้ประกาศ</h4>
+                <p id="owner-role">บทบาทในชุมชน</p>
+              </div>
+            </div>
+
+            <!-- Owner locations mapping -->
+            <div style="font-size:12px; color:var(--text-secondary); margin-bottom:1.5rem; display:flex; align-items:center; gap:6px;">
+              <i class="fa-solid fa-map-location-dot" style="color:var(--primary-color); font-size:16px;"></i>
+              <span id="detail-location">ตำแหน่งนัดรับของ...</span>
+            </div>
+
+            <!-- Message Owner Button -->
+            <button class="btn btn-primary btn-full" id="detail-action-btn"></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. ADD PRODUCT SECTION -->
+      <section id="add-product-section" class="view-section">
+        <div class="auth-wrapper" style="max-width: 600px; margin: 1rem auto;">
+          <div class="auth-header">
+            <h2>ลงทะเบียนประกาศของเหลือใช้</h2>
+            <p>แบ่งปัน ขายต่อ หรือเสนอแลกเปลี่ยนเครื่องมือและวัสดุต่างๆ</p>
+          </div>
+          
+          <form id="add-prod-form">
+            <!-- Image upload simulator drag-drop zone -->
+            <div class="form-group">
+              <label>รูปภาพสินค้า (อัปโหลดผ่านระบบวิเคราะห์ AI)</label>
+              <div class="drag-drop-zone" onclick="triggerImageUpload()">
+                <i class="fa-solid fa-cloud-arrow-up"></i>
+                <p>คลิกเพื่อจำลองการถ่ายรูป/อัปโหลดไฟล์ภาพสินค้า</p>
+                <span style="font-size:10px; color:var(--text-light)">(ระบบจะจำลองการตรวจจับหมวดหมู่และราคาประเมินอัตโนมัติด้วย AI)</span>
+              </div>
+              <div class="uploaded-preview-row" id="uploaded-photos-row">
+                <!-- Preview Thumbnails -->
+              </div>
+            </div>
+
+            <!-- Dynamic AI Suggestions Output Card -->
+            <div class="ai-analysis-output" id="ai-feedback-box">
+              <!-- Populated by AI simulation -->
+            </div>
+
+            <div class="form-group" style="margin-top:1.5rem;">
+              <label for="add-prod-title">ชื่อสิ่งของ</label>
+              <input type="text" class="form-control" id="add-prod-title" placeholder="พิมพ์ระบุชื่อหัวข้อประกาศ..." required>
+            </div>
+
+            <div class="form-group">
+              <label for="add-prod-cat">หมวดหมู่ย่อย</label>
+              <select class="form-control" id="add-prod-cat" required>
+                <option value="">เลือกหมวดหมู่ย่อย</option>
+                <optgroup label="หมวดร้านอาหาร">
+                  <option value="1">เตาหมูกระทะ</option>
+                  <option value="2">โต๊ะและเก้าอี้ร้านอาหาร</option>
+                  <option value="3">ชามและจาน</option>
+                  <option value="4">ตู้แช่</option>
+                  <option value="5">ถังน้ำแข็ง</option>
+                </optgroup>
+                <optgroup label="หมวดเกษตรกรรม">
+                  <option value="6">กระถางต้นไม้</option>
+                  <option value="7">เมล็ดพันธุ์และต้นกล้า</option>
+                  <option value="8">อุปกรณ์ทำสวน</option>
+                  <option value="9">ปุ๋ยเหลือใช้</option>
+                  <option value="10">ตะกร้าและลังใส่ผลผลิต</option>
+                </optgroup>
+                <optgroup label="หมวดทั่วไป">
+                  <option value="11">หนังสือ</option>
+                  <option value="12">เสื้อผ้าและเครื่องแต่งกาย</option>
+                  <option value="13">เฟอร์นิเจอร์</option>
+                  <option value="14">เครื่องใช้ไฟฟ้า</option>
+                  <option value="15">ของใช้ในบ้าน</option>
+                </optgroup>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="add-prod-type">รูปแบบแบ่งปัน</label>
+              <select class="form-control" id="add-prod-type" required>
+                <option value="sale">ขายต่อราคาถูก</option>
+                <option value="giveaway">แจกฟรีรักษ์โลก</option>
+                <option value="swap">แลกเปลี่ยน (เทรดของกัน)</option>
+              </select>
+            </div>
+
+            <!-- Toggle Swap desired block -->
+            <div class="form-group" id="swap-item-group" style="display:none;">
+              <label for="add-prod-swap">ของที่ต้องการแลกเปลี่ยนคืนกลับ</label>
+              <input type="text" class="form-control" id="add-prod-swap" placeholder="ตัวอย่าง: กระถางดินเผา หรือ ปุ๋ยมูลโคหมัก">
+            </div>
+
+            <div class="form-group">
+              <label for="add-prod-price">ระบุราคาสิ่งของ (บาท)</label>
+              <input type="number" class="form-control" id="add-prod-price" placeholder="ระบุตัวเลขจำนวนเงิน..." value="0" min="0">
+              <span style="font-size:10.5px; color:var(--text-secondary)">*หากเลือกประเภทแจกฟรีหรือแลกเปลี่ยน ราคาสุทธิจะถูกปรับเป็น 0 บาท อัตโนมัติ</span>
+            </div>
+
+            <div class="form-group">
+              <label for="add-prod-qty">จำนวนสิ่งของ (ชิ้น)</label>
+              <input type="number" class="form-control" id="add-prod-qty" value="1" min="1" required>
+            </div>
+
+            <div class="form-group">
+              <label for="add-prod-desc">รายละเอียดข้อมูลสิ่งของ / สภาพใช้งาน</label>
+              <textarea class="form-control" id="add-prod-desc" rows="4" placeholder="ระบุสภาพของ ตำหนิ เหตุผลการแบ่งปัน หรือเงื่อนไขนัดรับสินค้า..."></textarea>
+            </div>
+
+            <!-- Hide coordinates (calculated by mock maps location) -->
+            <input type="hidden" id="add-prod-lat">
+            <input type="hidden" id="add-prod-lng">
+            
+            <div class="form-group">
+              <label for="add-prod-loc">ตำแหน่งร้านค้า / นัดรับ (ตำบล/จุดเด่น)</label>
+              <input type="text" class="form-control" id="add-prod-loc" required>
+            </div>
+
+            <div style="display:flex; gap:12px; margin-top:2rem;">
+              <button type="button" class="btn btn-secondary" style="flex:1;" onclick="navigateTo('marketplace')">ยกเลิก</button>
+              <button type="submit" class="btn btn-primary" style="flex:1;">ยืนยันบันทึกประกาศ</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- 5. CHAT ROOM SECTION -->
+      <section id="chat-section" class="view-section">
+        <div class="chat-container">
+          <!-- Sidebar Threads -->
+          <div class="chat-inbox-panel">
+            <div class="chat-inbox-header">
+              <h3 style="font-size: 1.15rem; font-weight: 700;"><i class="fa-solid fa-inbox text-green" style="color:var(--primary-color)"></i> กล่องข้อความเจรจา</h3>
+            </div>
+            <div class="chat-threads-list" id="chat-threads">
+              <!-- Load Threads -->
+            </div>
+          </div>
+
+          <!-- Message Area -->
+          <div class="chat-message-panel" id="chat-active-panel">
+            <!-- Load active messages details dynamically -->
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. USER PROFILE SECTION -->
+      <section id="profile-section" class="view-section">
+        <div style="display:grid; grid-template-columns: 0.8fr 1.2fr; gap:30px; align-items:flex-start;">
+          <!-- Left side profile metadata -->
+          <div class="auth-wrapper" style="margin:0; width:100%; max-width:100%;">
+            <div class="auth-header" style="margin-bottom:1rem; border-bottom:1px solid var(--border-color); padding-bottom:8px;">
+              <h2>โปรไฟล์ผู้ใช้</h2>
+            </div>
+            
+            <div id="profile-user-card">
+              <!-- Loaded dynamically -->
+            </div>
+            
+            <div style="margin-top:2rem; display:flex; flex-direction:column; gap:10px;">
+              <button class="btn btn-outline btn-full btn-sm" onclick="navigateTo('favorite')"><i class="fa-solid fa-heart"></i> รายการโปรดของคุณ</button>
+              <button class="btn btn-secondary btn-full btn-sm" style="color:red; background:rgba(211,47,47,0.06)" onclick="handleSignOut()"><i class="fa-solid fa-power-off"></i> ออกจากระบบจำลอง</button>
+            </div>
+          </div>
+
+          <!-- Right side items created by user -->
+          <div>
+            <div class="section-header">
+              <h2 class="section-title">ประกาศของคุณทั้งหมด</h2>
+              <button class="btn btn-accent btn-sm" onclick="navigateTo('add-product')"><i class="fa-solid fa-plus"></i> เพิ่มรายการใหม่</button>
+            </div>
+            
+            <div class="product-grid" id="my-listings-grid">
+              <!-- My products list -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. FAVORITES SECTION -->
+      <section id="favorite-section" class="view-section">
+        <div class="section-header">
+          <h2 class="section-title">รายการสิ่งของที่ถูกใจ</h2>
+        </div>
+        <div class="product-grid" id="favorites-grid">
+          <!-- Load favorites -->
+        </div>
+      </section>
+
+      <!-- 8. NOTIFICATIONS SECTION -->
+      <section id="notifications-section" class="view-section">
+        <div class="auth-wrapper" style="max-width: 650px; margin: 1rem auto; padding: 2rem;">
+          <div class="section-header" style="margin-bottom:1rem; border-bottom:1px solid var(--border-color); padding-bottom:8px;">
+            <h2 class="section-title" style="font-size:1.3rem;">การแจ้งเตือนและระบบส่งมอบ</h2>
+          </div>
+          <div id="notifications-list">
+            <!-- Loaded dynamically -->
+          </div>
+        </div>
+      </section>
+
+      <!-- 9. NEARBY MAP SECTION -->
+      <section id="nearby-map-section" class="view-section">
+        <div class="section-header">
+          <h2 class="section-title">แผนที่นัดรับของเหลือใช้ใกล้บ้านคุณ</h2>
+          <span style="font-size:12.5px; color:var(--text-secondary);"><i class="fa-solid fa-location-dot" style="color:red"></i> พิกัดศูนย์กลาง: <strong>ตำบลโพธาราม (อำเภอโพธาราม)</strong></span>
+        </div>
+        
+        <div class="map-wrapper">
+          <!-- Left list of pinned items -->
+          <div class="map-sidebar-listings" id="map-sidebar">
+            <!-- Sidebar pins list -->
+          </div>
+          
+          <!-- Right Simulated Maps Canvas -->
+          <div class="map-view-area" id="map-view-container">
+            <div class="map-grid-pattern"></div>
+            <!-- Pin rendering elements by script -->
+          </div>
+        </div>
+      </section>
+
+      <!-- 10. ADMIN DASHBOARD SECTION -->
+      <section id="admin-section" class="view-section">
+        <div class="section-header">
+          <h2 class="section-title">ระบบควบคุมดูแลสัญญาสิ่งแวดล้อม (Admin Panel)</h2>
+        </div>
+        
+        <!-- Summary Numbers Grid -->
+        <div class="admin-stats-grid">
+          <div class="admin-stat-card">
+            <i class="fa-solid fa-users"></i>
+            <div class="admin-stat-content">
+              <h3 id="admin-count-members">0</h3>
+              <p>สมาชิกทั้งหมด</p>
+            </div>
+          </div>
+          <div class="admin-stat-card">
+            <i class="fa-solid fa-clipboard-list"></i>
+            <div class="admin-stat-content">
+              <h3 id="admin-count-listings">0</h3>
+              <p>ประกาศรวม</p>
+            </div>
+          </div>
+          <div class="admin-stat-card sales">
+            <i class="fa-solid fa-circle-dollar-to-slot"></i>
+            <div class="admin-stat-content">
+              <h3 id="admin-count-sales">0</h3>
+              <p>กำลังขายต่อ</p>
+            </div>
+          </div>
+          <div class="admin-stat-card giveaway">
+            <i class="fa-solid fa-hand-holding-heart"></i>
+            <div class="admin-stat-content">
+              <h3 id="admin-count-giveaways">0</h3>
+              <p>กำลังแจกฟรี</p>
+            </div>
+          </div>
+          <div class="admin-stat-card swap">
+            <i class="fa-solid fa-rotate"></i>
+            <div class="admin-stat-content">
+              <h3 id="admin-count-swaps">0</h3>
+              <p>กำลังรอแลก</p>
+            </div>
+          </div>
+          <div class="admin-stat-card" style="border-color:var(--accent-color)">
+            <i class="fa-solid fa-shield-halved" style="color:var(--accent-color); background:rgba(255,152,0,0.1)"></i>
+            <div class="admin-stat-content">
+              <h3 id="admin-count-pending">0</h3>
+              <p>รอการอนุมัติ</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Layout splits Audit and Users lists -->
+        <div class="admin-layout">
+          <!-- Approval verification queue -->
+          <div class="admin-card">
+            <div class="admin-card-header">
+              <h3><i class="fa-solid fa-hourglass-half"></i> รายการอนุมัติประกาศ (Audit Queue)</h3>
+            </div>
+            <div style="overflow-x:auto;">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>ชื่อสินค้า</th>
+                    <th>ผู้ลงประกาศ</th>
+                    <th>ประเภท</th>
+                    <th>ราคาประเมิน</th>
+                    <th>การอนุมัติ</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-pending-approvals">
+                  <!-- Load dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Member control actions -->
+          <div class="admin-card">
+            <div class="admin-card-header">
+              <h3><i class="fa-solid fa-user-gear"></i> การจัดการควบคุมผู้ใช้ (Users Audit)</h3>
+            </div>
+            <div style="overflow-x:auto;">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>สมาชิก</th>
+                    <th>บทบาท</th>
+                    <th>สถานะ</th>
+                    <th>การดำเนินการ</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-users-list">
+                  <!-- Load dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sustainability Carbon footprint AI report dashboard (AI metrics dashboard) -->
+        <div class="admin-report-card">
+          <div class="section-header" style="margin-bottom:1.5rem; border-bottom:1px solid var(--border-color); padding-bottom:6px;">
+            <h3 style="font-weight:700; color:var(--primary-dark); font-size:1.15rem;"><i class="fa-solid fa-chart-line"></i> รายงานสถิติด้านสิ่งแวดล้อมอัตโนมัติด้วย AI (Environmental Sustainability Dashboard)</h3>
+          </div>
+          
+          <div class="eco-report-grid">
+            <!-- Graph percentages -->
+            <div>
+              <h4 style="font-weight:600; margin-bottom:1rem; font-size:13.5px;"><i class="fa-solid fa-bullseye" style="color:var(--primary-color)"></i> เป้าหมายลดการทำลายสิ่งแวดล้อมปีนี้:</h4>
+              
+              <div class="eco-progress-bar-wrapper">
+                <div class="eco-progress-header">
+                  <span>ลดปริมาณขยะมูลฝอยชุมชน (เป้าหมาย 1,000 กก.)</span>
+                  <span id="eco-progress-waste-lbl">0%</span>
+                </div>
+                <div class="eco-progress-track">
+                  <div class="eco-progress-bar" id="eco-progress-waste" style="width:0%"></div>
+                </div>
+              </div>
+
+              <div class="eco-progress-bar-wrapper">
+                <div class="eco-progress-header">
+                  <span>ลดการปลดปล่อย Carbon Footprint (เป้าหมาย 2,000 กก. CO2)</span>
+                  <span id="eco-progress-co2-lbl">0%</span>
+                </div>
+                <div class="eco-progress-track">
+                  <div class="eco-progress-bar" id="eco-progress-co2" style="width:0%; background-color:#81C784;"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Big Stats Card results -->
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+              <div style="background:linear-gradient(135deg, #E8F5E9 0%, #C8E6C9 100%); padding:1.5rem; border-radius:12px; border:1px solid #A5D6A7; text-align:center;">
+                <i class="fa-solid fa-dumpster" style="font-size:2rem; color:var(--primary-dark); margin-bottom:8px;"></i>
+                <div style="font-size:20px; font-weight:800; color:var(--primary-dark)" id="eco-total-waste-saved">0 กก.</div>
+                <div style="font-size:11px; font-weight:600; color:var(--primary-color)">ปริมาณขยะที่ลดลงในชุมชนสะสม</div>
+              </div>
+              
+              <div style="background:linear-gradient(135deg, #E8F8F5 0%, #D1F2EB 100%); padding:1.5rem; border-radius:12px; border:1px solid #A3E4D7; text-align:center;">
+                <i class="fa-solid fa-leaf" style="font-size:2rem; color:#117A65; margin-bottom:8px;"></i>
+                <div style="font-size:20px; font-weight:800; color:#117A65;" id="eco-total-co2-saved">0 กก. CO2</div>
+                <div style="font-size:11px; font-weight:600; color:#16A085;">ลดคาร์บอนฟุตพริ้นท์สะสม</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer>
+      <p style="margin-bottom:6px;"><i class="fa-solid fa-leaf text-green" style="color:var(--primary-color)"></i> โครงการตลาดของเหลือใช้ชุมชน - พัฒนาขึ้นสำหรับตำบลโพธาราม</p>
+      <p style="font-size:11px; color:var(--text-light)">© 2026 เครือข่ายสมาคมเกษตรกรรักษ์โลกและร้านค้าตำบลโพธาราม. สงวนลิขสิทธิ์ทั้งหมด</p>
+    </footer>
+
+  </div>
+
+  <!-- Main JavaScript File -->
+  <script src="app.js"></script>
+</body>
+</html>
